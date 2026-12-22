@@ -5,7 +5,7 @@ Application locale : http://localhost:8501
 
 ## 1. Référence locale
 
-9 tests réussis. Mesures sur une copie de l’index Qdrant de 465 passages, sans filtre ni historique. Les durées couvrent uniquement la recherche. Les réponses, citations et reformulations Groq restent à vérifier.
+9 tests réussis. Mesures sur une copie de l’index Qdrant de 465 passages, sans filtre ni historique. Les durées couvrent uniquement la recherche. La section 2 complète ces résultats avec les essais Groq. La pertinence de chaque citation reste à contrôler manuellement.
 
 | Question | Méthode | k | Passages par ordre de pertinence | ms |
 |---|---|---:|---|---:|
@@ -31,7 +31,35 @@ Sur #5201 en hybride, 371 reste premier pour k = 1, 5 et 10. À k = 10, 376 et 3
 
 ## 2. Cloud et local
 
-Comparaison distante en attente. Le modèle E5 small local produit 384 dimensions, E5 large sur Pinecone en produit 1 024. Leurs classements peuvent diverger. À corpus et ordre identiques, BM25 doit rester stable. L’hybride dépend des deux listes.
+La comparaison porte sur deux index de 465 passages. Le programme tourne sur le poste dans les deux cas. Les temps ci-dessous mesurent uniquement la recherche. Les appels à Groq et le chargement de la page sont exclus. Cette série avec génération complète la série initiale de recherche seule.
+
+| Question | Méthode | k | Qdrant (ms) | Pinecone (ms) | Premier document distant | Même classement |
+|---|---|---:|---:|---:|---|---|
+| Acétone | dense | 5 | 41 | 1373 | first_layer | non |
+| Acétone | bm25 | 5 | 54 | 20730 | first_layer | oui |
+| Acétone | hybrid | 5 | 91 | 19850 | first_layer | non |
+| Première couche | dense | 5 | 32 | 549 | calibration | non |
+| Première couche | bm25 | 5 | 60 | 19502 | handbook_mk3s_fr | oui |
+| Première couche | hybrid | 5 | 87 | 19696 | calibration | non |
+| Incident 5201 | dense | 5 | 27 | 367 | issue5201 | non |
+| Incident 5201 | bm25 | 5 | 186 | 21791 | handbook_mk3s_fr | oui |
+| Incident 5201 | hybrid | 5 | 134 | 22256 | issue5201 | non |
+| Acétone | hybrid | 1 | 112 | 17032 | first_layer | non |
+| Acétone | hybrid | 10 | 115 | 19804 | first_layer | non |
+| Relance | hybrid | 5 | 116 | 13812 | handbook_mk3s_fr | non |
+| Salutation | hybrid | 5 | 108 | 23246 | issue4825 | non |
+| Identité | hybrid | 5 | 86 | 21293 | issue4825 | non |
+| SuperPINDA | hybrid | 5 | 253 | 13860 | handbook_mk3s_fr | non |
+| Firmware et port | hybrid | 5 | 94 | 24284 | issue5201 | non |
+| Bambu Lab | hybrid | 5 | 125 | 17298 | handbook_mk3s_fr | non |
+| Relance ambiguë | hybrid | 5 | 94 | 33952 | issue4825 | non |
+| Code avant ajout | hybrid | 5 | 89 | 25992 | issue4825 | non |
+
+BM25 conserve les trois classements à k = 5. À chaque requête, le programme relit les passages et reconstruit BM25. Avec Pinecone, la lecture paginée implique des appels réseau. Pour la question sur l’acétone, le temps passe de 54 à 20 730 ms. Le dense utilise E5-small en 384 dimensions localement et E5-large en 1 024 dimensions à distance. Le changement de modèle peut modifier les rangs et donc la fusion.
+
+Pour la calibration, BM25 distant renvoie cinq passages mais Groq atteint la limite de 1 024 tokens sans texte de réponse. Le diagnostic indique une fin de génération par limite de longueur. Sur la relance ambiguë, le modèle a demandé une précision. Pour la question hors corpus sur Bambu Lab, il a signalé l’absence de preuve.
+
+Deux sessions locales Streamlit AppTest ont conservé des historiques distincts. La première contenait un échange et la deuxième aucun. La relance sur la première couche a été reformulée avec la MK3S+ et cinq sources. Le bouton de nouvelle conversation a vidé l’historique.
 
 ## 3. Déploiement et mise à jour
 
@@ -75,4 +103,4 @@ handbook_mk3s_fr · p.37 / partie 2/3<br>issue5201 · sec.14: Commentaire 2 (202
 | Quel est le principe de fonctionnement de la SuperPINDA ? | handbook_mk3s_fr · p.22 / partie 3/4<br>handbook_mk3s_fr · p.22 / partie 4/4<br>handbook_mk3s_fr · p.22 / partie 2/4<br>handbook_mk3s_fr · p.45 / partie 2/4<br>handbook_mk3s_fr · p.21 / partie 2/4 | 243 |
 | Et si elle est trop écrasée ? | calibration · sec.4: Trop haute / partie 1/1<br>calibration · sec.5: Trop basse / partie 1/1<br>issue5189 · sec.2: Description du problème / partie 1/1<br>issue4825 · sec.2: Description du problème / partie 1/1<br>calibration · sec.7: Plaque texturée / partie 1/1 | 198 |
 
-Les cinq passages sur SuperPINDA mentionnent la sonde. Cela ne garantit pas une explication du principe physique. La série rapide avec génération et les quotas restent à tester.
+Les cinq passages sur SuperPINDA mentionnent la sonde. Cela ne garantit pas une explication du principe physique. Les six questions rapprochées à k = 1 ont reçu une réponse. Sur la série longue, les essais locaux 8 et 15 ont rencontré une erreur HTTP 429. Les reprises espacées ont permis de terminer les 19 essais.
