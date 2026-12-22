@@ -6,7 +6,7 @@ from rag.retrieval import Retriever
 from rag.generation import LLM
 from rag.conversation import rag_turn
 
-VERSION = "RAG v1"   # étiquette affichée dans le bandeau
+VERSION = "RAG v1.1"   # étiquette affichée dans le bandeau
 EXAMPLES = ["Peut-on nettoyer une plaque texturée avec de l'acétone ?",
             "Comment calibrer la première couche de ma MK3S+ ?",
             "Que s'est-il passé dans l'incident OctoPrint #5201 ?"]
